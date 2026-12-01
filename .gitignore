@@ -179,3 +179,21 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# Ambiente virtual local
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Dados financeiros reais (evitar versionar extratos e diários)
+data/entrada/*.xlsx
+data/entrada/*.ofx
+data/saida/*.xlsx
+*.ofx
+
+# Arquivos temporários do sistema/editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
