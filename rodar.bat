@@ -40,10 +40,11 @@ if errorlevel 1 (
 )
 
 echo Iniciando Streamlit...
+start "" http://localhost:8501
 if exist "src\app.py" (
-    .venv\Scripts\python.exe -m streamlit run src\app.py
+    .venv\Scripts\python.exe -m streamlit run src\app.py --browser.gatherUsageStats false --server.headless true
 ) else (
-    .venv\Scripts\python.exe -m streamlit run app.py
+    .venv\Scripts\python.exe -m streamlit run app.py --browser.gatherUsageStats false --server.headless true
 )
 
 pause
