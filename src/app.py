@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 
 try:
     from src.excel_handler import (
@@ -98,6 +99,7 @@ def calculate_running_balance(base_balance: float, approved_rows: list) -> float
 
 def render_review_step(ctx: dict, tx: dict, idx: int, total_pending: int, approved_rows: list, saldo_atual: float) -> None:
     sug = tx["sugestao"]
+    enable_enter_to_next_field()
 
     st.progress(idx / total_pending, text=f"Revisando registro {idx + 1} de {total_pending}")
     st.subheader(f"Registro {idx + 1} de {total_pending}")
@@ -114,48 +116,58 @@ def render_review_step(ctx: dict, tx: dict, idx: int, total_pending: int, approv
             f"**Tipo:** `{sug['tipo'] or '-'}`"
         )
 
-    with st.form(key=f"form_tx_{idx}"):
+    with st.container(border=True):
         c1, c2, c3 = st.columns([1, 1.5, 1.5])
-        data_val = c1.date_input("DATA (Col A)", value=tx["data"], format="DD/MM/YYYY")
+        data_val = c1.date_input("DATA (Col A)", value=tx["data"], format="DD/MM/YYYY", key=f"data_{idx}")
 
-        cod_options = [""] + sorted(set(ctx["codigos"] + [r["codigo"] for r in approved_rows if r["codigo"]]))
-        default_cod = sug["codigo"] if sug["codigo"] in cod_options else ""
-        cod_select = c2.selectbox("CODIGO existente (Col B)", options=cod_options, index=cod_options.index(default_cod))
-        cod_custom = c2.text_input("Ou digite novo CODIGO", value="" if default_cod else sug["codigo"])
-        codigo_final = cod_custom.strip().upper() if cod_custom.strip() else cod_select
+        cod_custom = c2.text_input(
+            "CODIGO (Col B)",
+            value=sug["codigo"],
+            placeholder="CODIGO",
+            key=f"cod_txt_{idx}",
+        )
+        codigo_final = cod_custom.strip().upper()
 
-        sub_options = [""] + sorted(set(ctx["subcodigos"] + [r["subcodigo"] for r in approved_rows if r["subcodigo"]]))
-        default_sub = sug["subcodigo"] if sug["subcodigo"] in sub_options else ""
-        sub_select = c3.selectbox("SUB CODIGO existente (Col C)", options=sub_options, index=sub_options.index(default_sub))
-        sub_custom = c3.text_input("Ou digite novo SUB CODIGO", value="" if default_sub else sug["subcodigo"])
-        subcodigo_final = sub_custom.strip().upper() if sub_custom.strip() else sub_select
+        sub_custom = c3.text_input(
+            "SUB CODIGO (Col C)",
+            value=sug["subcodigo"],
+            placeholder="SUB CODIGO",
+            key=f"sub_txt_{idx}",
+        )
+        subcodigo_final = sub_custom.strip().upper()
 
         c4, c5 = st.columns([3, 1])
         evento_val = c4.text_input(
             "EVENTO (Col D — inicia com histórico original do banco; edite se desejar)",
             value=tx["historico_original"],
+            placeholder="EVENTO",
+            key=f"evento_{idx}",
         )
         if sug["evento_sugerido"] and sug["evento_sugerido"] != tx["historico_original"]:
             c4.caption(f"Evento usado anteriormente em lançamento parecido: `{sug['evento_sugerido']}`")
 
-        tipo_options = [""] + sorted(set(ctx["tipos"] + [r["tipo"] for r in approved_rows if r["tipo"]]))
-        default_tipo = sug["tipo"] if sug["tipo"] in tipo_options else ""
-        tipo_select = c5.selectbox("TIPO existente (Col G)", options=tipo_options, index=tipo_options.index(default_tipo))
-        tipo_custom = c5.text_input("Ou digite novo TIPO", value="" if default_tipo else sug["tipo"])
-        tipo_final = tipo_custom.strip().upper() if tipo_custom.strip() else tipo_select
+        tipo_custom = c5.text_input(
+            "TIPO (Col G)",
+            value=sug["tipo"],
+            placeholder="TIPO",
+            key=f"tipo_txt_{idx}",
+        )
+        tipo_final = tipo_custom.strip().upper()
 
         c6, c7, c8, c9 = st.columns([1, 1.2, 1.2, 1.4])
-        c6.text_input("Banco (Col F)", value="BB", disabled=True)
+        c6.text_input("Banco (Col F)", value="BB", disabled=True, key=f"banco_{idx}")
 
         desp_str = c7.text_input(
             "DESPESAS (Col H)",
             value=f"{tx['despesa']:.2f}" if tx["despesa"] is not None else "",
-            placeholder="Em branco se receita",
+            placeholder="DESPESAS (vazio se receita)",
+            key=f"desp_{idx}",
         )
         rec_str = c8.text_input(
             "RECEITAS (Col I)",
             value=f"{tx['receita']:.2f}" if tx["receita"] is not None else "",
-            placeholder="Em branco se despesa",
+            placeholder="RECEITAS (vazio se despesa)",
+            key=f"rec_{idx}",
         )
 
         desp_preview = parse_currency(desp_str)
@@ -164,8 +176,17 @@ def render_review_step(ctx: dict, tx: dict, idx: int, total_pending: int, approv
         c9.metric("SALDO Após Registro (Col J)", f"R$ {saldo_previsto:,.2f}")
 
         b_save, b_skip = st.columns([2, 1])
-        submitted = b_save.form_submit_button("💾 Salvar Registro e Ir para o Próximo", type="primary", use_container_width=True)
-        skipped = b_skip.form_submit_button("⏭️ Pular este Registro", use_container_width=True)
+        submitted = b_save.button(
+            "💾 Salvar Registro e Ir para o Próximo",
+            type="primary",
+            use_container_width=True,
+            key=f"save_{idx}",
+        )
+        skipped = b_skip.button(
+            "⏭️ Pular este Registro",
+            use_container_width=True,
+            key=f"skip_{idx}",
+        )
 
         if submitted:
             desp_num = parse_currency(desp_str)
@@ -239,6 +260,50 @@ def render_summary(ctx: dict, approved_rows: list) -> None:
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         type="primary",
         use_container_width=True,
+    )
+
+def enable_enter_to_next_field() -> None:
+    """Faz a tecla Enter mover o foco para o próximo campo sem submeter nada."""
+    components.html(
+        """
+        <script>
+        (function() {
+            const doc = window.parent.document;
+            if (doc.__enterNavBound) return;
+            doc.__enterNavBound = true;
+
+            doc.addEventListener('keydown', function(e) {
+                if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) {
+                    return;
+                }
+
+                const target = e.target;
+                if (!target) return;
+
+                const tag = target.tagName.toLowerCase();
+                if (tag === 'textarea' || tag === 'button') {
+                    return;
+                }
+
+                const container = target.closest('[data-testid="stVerticalBlockBorderWrapper"]') || doc;
+                const focusables = Array.from(
+                    container.querySelectorAll('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])')
+                ).filter(el => el.offsetParent !== null);
+
+                const currentIdx = focusables.indexOf(target);
+                if (currentIdx >= 0 && currentIdx + 1 < focusables.length) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    focusables[currentIdx + 1].focus();
+                    if (typeof focusables[currentIdx + 1].select === 'function' && focusables[currentIdx + 1].tagName.toLowerCase() === 'input') {
+                        focusables[currentIdx + 1].select();
+                    }
+                }
+            }, true);
+        })();
+        </script>
+        """,
+        height=0,
     )
 
 
