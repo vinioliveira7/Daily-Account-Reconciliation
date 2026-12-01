@@ -7,6 +7,7 @@ from typing import Dict, List, Optional
 
 import openpyxl
 
+TARGET_SHEET_NAME = "DIARIO FINANCEIRO"
 
 IGNORED_TOKENS = {
     "PIX",
@@ -55,7 +56,28 @@ def extract_sheet_context(xlsx_bytes: bytes) -> Dict:
     wb_formulas = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
     wb_values = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
 
-    sheet_name = "Plan1" if "Plan1" in wb_formulas.sheetnames else wb_formulas.sheetnames[0]
+    TARGET_SHEET_NAME = "DIARIO FINANCEIRO"
+
+
+    def resolve_target_sheet(sheetnames: List[str]) -> str:
+        # 1. Busca exata
+        if TARGET_SHEET_NAME in sheetnames:
+            return TARGET_SHEET_NAME
+
+        # 2. Busca ignorando maiúsculas/minúsculas e espaços nas pontas
+        for name in sheetnames:
+            if name.strip().upper() == TARGET_SHEET_NAME:
+                return name
+
+        # 3. Fallback caso a aba não exista no arquivo enviado
+        raise ValueError(
+            f"A aba '{TARGET_SHEET_NAME}' não foi encontrada na planilha. "
+            f"Abas disponíveis: {', '.join(sheetnames)}"
+        )
+    wb_formulas = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False)
+    wb_values = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+
+    sheet_name = resolve_target_sheet(wb_formulas.sheetnames)
     ws_f = wb_formulas[sheet_name]
     ws_v = wb_values[sheet_name]
 

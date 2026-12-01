@@ -56,9 +56,12 @@ def render_sidebar() -> None:
                 xlsx_bytes = uploaded_xlsx.getvalue()
                 ofx_bytes = uploaded_ofx.getvalue()
 
-                ctx = extract_sheet_context(xlsx_bytes)
-                raw_txs = parse_bb_ofx(ofx_bytes)
-
+                try:
+                    ctx = extract_sheet_context(xlsx_bytes)
+                    raw_txs = parse_bb_ofx(ofx_bytes)
+                except Exception as err:
+                    st.error(str(err))
+                    st.stop()
                 pending = []
                 dup_count = 0
 
