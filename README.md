@@ -126,4 +126,6 @@ Para confirmar que as bibliotecas estão instaladas apenas dentro do `.venv`:
 * **Decisão 4 — Classificação:** Apoio automático por sugestão baseada no histórico da planilha, com preenchimento/confirmação manual registro a registro e botão de salvar individual.
 * **Decisão 5 — Inserção e isolamento:** Novos registros entram após a última linha preenchida da planilha com fórmula de saldo na coluna `J`; arquitetura modular em `src/` com ambiente virtual `.venv` local e script `rodar.bat`.
 * **Evolução futura (a registrar conforme novas etapas):**
-  * *(Espaço reservado para próximas alterações, testes automatizados ou ajustes de fluxo).*
+  * **Navegação por `Enter` e campos de revisão:** Tecla `Enter` passa o foco para o próximo campo em vez de submeter; troca de `st.form` por `st.container(border=True)` para remover o aviso *"Press Enter to submit form"*; adição de `placeholder` dentro dos campos e remoção dos `selectbox` de códigos, subcódigos e tipos existentes.
+  * **Aba de destino no Excel:** Alteração da leitura e gravação incremental de `Plan1` para a aba `DIARIO FINANCEIRO` (com busca tolerante e aviso caso a aba não exista).
+  * **Correção de valores monetários no Excel:** Ajuste em `parse_currency` e na escrita das colunas `DESPESAS` (`H`), `RECEITAS` (`I`) e `SALDO` (`J`) para tratar separadores decimais/milhar corretamente e gravar números em `float` com formato `#,##0.00`.
