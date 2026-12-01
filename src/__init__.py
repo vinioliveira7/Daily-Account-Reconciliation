@@ -1,0 +1,1 @@
+"""Pacote principal do Conciliador Diário Banco do Brasil -> Excel."""
