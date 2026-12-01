@@ -32,12 +32,32 @@ def normalize_text(text: Optional[str]) -> str:
 
 
 def parse_currency(val) -> Optional[float]:
+    """Converte valores monetários em formato BR (1.234,56) ou US/padrão (1234.56) para float."""
     if val is None or val == "":
+        return None
+    if isinstance(val, bool):
         return None
     if isinstance(val, (int, float)):
         return round(float(val), 2)
+
+    cleaned = str(val).replace("R$", "").replace("\u00a0", "").strip()
+    if not cleaned:
+        return None
+
+    # Caso tenha vírgula e ponto: descobre qual é o separador decimal pelo último ocorrido
+    if "," in cleaned and "." in cleaned:
+        if cleaned.rfind(",") > cleaned.rfind("."):
+            # Formato BR: 1.234,56 -> remove pontos de milhar e troca vírgula por ponto
+            cleaned = cleaned.replace(".", "").replace(",", ".")
+        else:
+            # Formato US: 1,234.56 -> remove vírgulas de milhar
+            cleaned = cleaned.replace(",", "")
+    elif "," in cleaned:
+        # Apenas vírgula: 1234,56 -> troca vírgula por ponto
+        cleaned = cleaned.replace(",", ".")
+    # Se tiver apenas ponto (ex.: 1234.56), mantém o ponto como decimal
+
     try:
-        cleaned = str(val).replace("R$", "").replace(".", "").replace(",", ".").strip()
         return round(float(cleaned), 2)
     except ValueError:
         return None
@@ -239,12 +259,14 @@ def append_records_to_workbook(
 
         # Coluna H: DESPESAS
         c_desp = ws.cell(row_idx, 8)
-        c_desp.value = round(float(item["despesa"]), 2) if item["despesa"] is not None else None
+        desp_val = parse_currency(item.get("despesa"))
+        c_desp.value = float(desp_val) if desp_val is not None else None
         c_desp.number_format = "#,##0.00"
 
         # Coluna I: RECEITAS
         c_rec = ws.cell(row_idx, 9)
-        c_rec.value = round(float(item["receita"]), 2) if item["receita"] is not None else None
+        rec_val = parse_currency(item.get("receita"))
+        c_rec.value = float(rec_val) if rec_val is not None else None
         c_rec.number_format = "#,##0.00"
 
         # Coluna J: SALDO
